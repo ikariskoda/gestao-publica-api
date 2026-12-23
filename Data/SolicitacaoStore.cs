@@ -24,17 +24,25 @@ public class SolicitacaoStore
         }
     }
 
-    public List<Solicitacao> Listar(string? status = null)
+    public List<Solicitacao> Listar(string? status = null, string? categoria = null, int pagina = 1, int limite = 50)
     {
         var todas = Carregar();
-        if (string.IsNullOrWhiteSpace(status))
+
+        if (!string.IsNullOrWhiteSpace(status))
         {
-            return todas;
+            todas = todas
+                .Where(s => s.Status.Equals(status, StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
 
-        return todas
-            .Where(s => s.Status.Equals(status, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        if (!string.IsNullOrWhiteSpace(categoria))
+        {
+            todas = todas
+                .Where(s => s.Categoria.Equals(categoria, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        return todas.Skip((pagina - 1) * limite).Take(limite).ToList();
     }
 
     public Solicitacao? Buscar(int id) => Carregar().FirstOrDefault(s => s.Id == id);
@@ -57,6 +65,32 @@ public class SolicitacaoStore
             todas.Add(nova);
             Salvar(todas);
             return nova;
+        }
+    }
+
+    public Solicitacao? Atualizar(int id, NovaSolicitacao dados)
+    {
+        lock (_trava)
+        {
+            var todas = Carregar();
+            var indice = todas.FindIndex(s => s.Id == id);
+            if (indice < 0)
+            {
+                return null;
+            }
+
+            var atual = todas[indice];
+            var atualizada = atual with
+            {
+                Titulo = dados.Titulo.Trim(),
+                Descricao = dados.Descricao.Trim(),
+                Categoria = dados.Categoria.Trim(),
+                Solicitante = dados.Solicitante.Trim(),
+                AtualizadaEm = DateTime.Now
+            };
+            todas[indice] = atualizada;
+            Salvar(todas);
+            return atualizada;
         }
     }
 

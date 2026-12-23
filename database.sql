@@ -69,3 +69,20 @@ UPDATE Solicitacoes
 SET Status = 'EmAtendimento', AtualizadaEm = SYSDATETIME()
 WHERE Id = 2;
 GO
+
+-- Editar os dados de uma solicitação (equivale a PUT /api/solicitacoes/{id})
+UPDATE Solicitacoes
+SET Titulo = 'Coleta de lixo atrasada',
+    Descricao = 'Lixo acumulado há 4 dias, com mau cheiro.',
+    Categoria = 'Limpeza urbana',
+    Solicitante = 'Carlos Lima Silva',
+    AtualizadaEm = SYSDATETIME()
+WHERE Id = 2;
+GO
+
+-- Listar com paginação (equivale a GET /api/solicitacoes?pagina=2&limite=10)
+SELECT Id, Titulo, Categoria, Solicitante, Status, CriadaEm
+FROM Solicitacoes
+ORDER BY CriadaEm DESC
+OFFSET 10 ROWS FETCH NEXT 10 ROWS ONLY;
+GO
