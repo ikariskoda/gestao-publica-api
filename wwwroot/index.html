@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão Pública — Solicitações de Serviços</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: #f4f4f4; }
+  h1, h2 { color: #1a3a5c; }
+  form, .card { background: #fff; padding: 16px; border-radius: 8px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  label { display: block; margin-top: 10px; font-weight: bold; }
+  input, textarea, select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+  button { margin-top: 12px; padding: 10px 18px; background: #1a3a5c; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #2a5a8c; }
+  .status { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; background: #e0ecff; }
+  .resumo span { margin-right: 14px; }
+</style>
+</head>
+<body>
+<h1>Solicitações de Serviços Públicos</h1>
+<p class="resumo" id="resumo">Carregando resumo...</p>
+
+<h2>Nova solicitação</h2>
+<form id="form-nova">
+  <label>Título <input name="titulo" required></label>
+  <label>Descrição <textarea name="descricao" required></textarea></label>
+  <label>Categoria <input name="categoria" placeholder="Ex.: Infraestrutura, Iluminação pública" required></label>
+  <label>Seu nome <input name="solicitante" required></label>
+  <button type="submit">Enviar solicitação</button>
+</form>
+
+<h2>Solicitações</h2>
+<div id="lista">Carregando...</div>
+
+<script>
+const api = '/api/solicitacoes';
+
+async function carregar() {
+  const [lista, resumo] = await Promise.all([
+    fetch(api).then(r => r.json()),
+    fetch(api + '/resumo').then(r => r.json())
+  ]);
+  document.getElementById('resumo').innerHTML =
+    Object.entries(resumo).map(([s, q]) => `<span><strong>${s}:</strong> ${q}</span>`).join('');
+  document.getElementById('lista').innerHTML = lista.map(s => `
+    <div class="card">
+      <strong>#${s.id} — ${s.titulo}</strong>
+      <span class="status">${s.status}</span>
+      <p>${s.descricao}</p>
+      <small>${s.categoria} · por ${s.solicitante} · ${new Date(s.criadaEm).toLocaleDateString('pt-BR')}</small>
+      <br>
+      <select onchange="mudarStatus(${s.id}, this.value)">
+        ${['Recebida','EmAnalise','EmAtendimento','Concluida','Cancelada'].map(op =>
+          `<option ${op === s.status ? 'selected' : ''}>${op}</option>`).join('')}
+      </select>
+    </div>`).join('') || '<p>Nenhuma solicitação.</p>';
+}
+
+async function mudarStatus(id, status) {
+  await fetch(`${api}/${id}/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  carregar();
+}
+
+document.getElementById('form-nova').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const dados = Object.fromEntries(new FormData(e.target));
+  await fetch(api, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados)
+  });
+  e.target.reset();
+  carregar();
+});
+
+carregar();
+</script>
+</body>
+</html>
